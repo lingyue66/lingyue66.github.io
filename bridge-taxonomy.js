@@ -66,11 +66,24 @@
     return s;
   }
 
+  // 取 front matter 的行：兼容标准写法（开头 --- 结尾 ---）和
+  // hexo-front-matter.stringify 保存后丢了开头 --- 的历史文章（只保留结尾 ---）
+  function frontMatterLines(raw) {
+    var lines = String(raw || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+    var isDivider = function (line) {
+      return /^---\s*$/.test(String(line == null ? "" : line));
+    };
+    var start = isDivider(lines[0]) ? 1 : 0;
+    for (var i = start; i < lines.length; i++) {
+      if (isDivider(lines[i])) return lines.slice(start, i);
+    }
+    return null;
+  }
+
   // 从 front matter 原文里读出某个列表字段（兼容块列表与 [a, b] 行内写法）
   function readList(raw, key) {
-    var fm = String(raw || "").match(/^---\r?\n([\s\S]*?)\r?\n---/);
-    if (!fm) return [];
-    var lines = fm[1].split(/\r?\n/);
+    var lines = frontMatterLines(raw);
+    if (!lines) return [];
     var prefix = key + ":";
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
